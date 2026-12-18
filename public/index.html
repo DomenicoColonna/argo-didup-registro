@@ -18,56 +18,106 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
+  // theme before the first paint: the saved choice, otherwise the system one
+  (() => {
+    let saved = null;
+    try { saved = localStorage.getItem('theme'); } catch { /* storage blocked */ }
+    const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.classList.toggle('dark', dark);
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#0f1117' : '#ffffff';
+  })();
+  // every color the UI uses reads a CSS variable, so dark mode only swaps the
+  // values in the style block below and the markup stays the same
+  {
+  const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+  const scale = (hue, steps) => Object.fromEntries(steps.map((n) => [n, v(`${hue}-${n}`)]));
   tailwind.config = {
+    darkMode: 'class',
     theme: {
       extend: {
         fontFamily: { sans: ['Manrope', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
         colors: {
-          page: '#f4f5fa',
-          ink: { DEFAULT: '#161a2b', soft: '#5b6178', faint: '#6b7189' },
+          surface: v('surface'),
+          page: v('page'),
+          ink: { DEFAULT: v('ink'), soft: v('ink-soft'), faint: v('ink-faint') },
+          slate: scale('slate', [100, 200, 300, 400]),
+          violet: scale('violet', [50, 400, 500, 600, 700, 800]),
+          rose: scale('rose', [50, 200, 500, 600, 700]),
+          emerald: scale('emerald', [500, 700]),
+          amber: scale('amber', [500, 600, 700, 800, 900]),
+          sky: scale('sky', [500, 700, 800]),
         },
         // the UI is flat: this is the only shadow, for what floats (dropdown, dialogs)
-        boxShadow: {
-          pop: '0 0 0 1px rgba(22,26,43,.05), 0 16px 40px -16px rgba(22,26,43,.28)',
-        },
+        boxShadow: { pop: 'var(--shadow-pop)' },
       },
     },
   };
+  }
 </script>
 <style>
+  /* channels for rgb(), see the Tailwind config above */
+  :root {
+    color-scheme: light;
+    --surface: 255 255 255; --page: 244 245 250;
+    --ink: 22 26 43; --ink-soft: 91 97 120; --ink-faint: 107 113 137;
+    --slate-100: 241 245 249; --slate-200: 226 232 240; --slate-300: 203 213 225; --slate-400: 148 163 184;
+    --violet-50: 245 243 255; --violet-400: 167 139 250; --violet-500: 139 92 246;
+    --violet-600: 124 58 237; --violet-700: 109 40 217; --violet-800: 91 33 182;
+    --rose-50: 255 241 242; --rose-200: 254 205 211; --rose-500: 244 63 94; --rose-600: 225 29 72; --rose-700: 190 18 60;
+    --emerald-500: 16 185 129; --emerald-700: 4 120 87;
+    --amber-500: 245 158 11; --amber-600: 217 119 6; --amber-700: 180 83 9; --amber-800: 146 64 14; --amber-900: 120 53 15;
+    --sky-500: 14 165 233; --sky-700: 3 105 161; --sky-800: 7 89 133;
+    --shadow-pop: 0 0 0 1px rgba(22,26,43,.05), 0 16px 40px -16px rgba(22,26,43,.28);
+    --backdrop: rgba(22,26,43,.4);
+  }
+  /* dark: the text shades (600 to 900) get lighter, the fills keep their hue */
+  :root.dark {
+    color-scheme: dark;
+    --surface: 15 17 23; --page: 28 31 41;
+    --ink: 230 232 240; --ink-soft: 166 171 192; --ink-faint: 138 144 166;
+    --slate-100: 33 36 47; --slate-200: 43 47 60; --slate-300: 62 67 84; --slate-400: 88 94 114;
+    --violet-50: 39 29 66; --violet-400: 124 92 214; --violet-500: 139 92 246;
+    --violet-600: 139 92 246; --violet-700: 196 181 253; --violet-800: 221 214 254;
+    --rose-50: 45 20 26; --rose-200: 99 36 50; --rose-500: 244 63 94; --rose-600: 251 113 133; --rose-700: 253 164 175;
+    --emerald-500: 16 185 129; --emerald-700: 110 231 183;
+    --amber-500: 245 158 11; --amber-600: 251 191 36; --amber-700: 252 211 77; --amber-800: 253 230 138; --amber-900: 254 243 199;
+    --sky-500: 14 165 233; --sky-700: 125 211 252; --sky-800: 186 230 253;
+    --shadow-pop: 0 0 0 1px rgba(255,255,255,.08), 0 16px 40px -16px rgba(0,0,0,.7);
+    --backdrop: rgba(0,0,0,.6);
+  }
   :root { --sai: env(safe-area-inset-bottom, 0px); }
-  html, body { background-color: #fff; }
+  html, body { background-color: rgb(var(--surface)); }
   body { overscroll-behavior-y: none; }
   dialog:not([open]) { display: none; }
   body { -webkit-font-smoothing: antialiased; }
   .field {
-    margin-top: .375rem; width: 100%; border-radius: .5rem; background: #fff; color: #161a2b;
-    border: 1px solid #e2e8f0; padding: .65rem .8rem; font-size: 15px;
+    margin-top: .375rem; width: 100%; border-radius: .5rem; background: rgb(var(--surface)); color: rgb(var(--ink));
+    border: 1px solid rgb(var(--slate-200)); padding: .65rem .8rem; font-size: 15px;
     outline: 2px solid transparent; outline-offset: -1px; transition: border-color .15s, outline-color .15s;
   }
-  .field::placeholder { color: #6b7189; }
-  .field:hover { border-color: #cbd5e1; }
-  .field:focus { border-color: #7c3aed; outline-color: #7c3aed; }
+  .field::placeholder { color: rgb(var(--ink-faint)); }
+  .field:hover { border-color: rgb(var(--slate-300)); }
+  .field:focus { border-color: rgb(var(--violet-600)); outline-color: rgb(var(--violet-600)); }
   .btn {
     border-radius: .5rem; padding: .575rem .875rem; font-weight: 600; border: 1px solid transparent;
     transition: background-color .15s, transform .15s;
   }
   .btn:active { transform: scale(.985); }
   .btn:disabled { opacity: .6; cursor: not-allowed; }
-  .btn:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
-  .btn-primary { background: #7c3aed; color: #fff; }
+  .btn:focus-visible { outline: 2px solid rgb(var(--violet-600)); outline-offset: 2px; }
+  .btn-primary { background: rgb(var(--violet-600)); color: #fff; }
   .btn-primary:hover { background: #6d28d9; }
-  .btn-quiet { background: #fff; color: #161a2b; border-color: #e2e8f0; }
-  .btn-quiet:hover { background: #f4f5fa; }
+  .btn-quiet { background: rgb(var(--surface)); color: rgb(var(--ink)); border-color: rgb(var(--slate-200)); }
+  .btn-quiet:hover { background: rgb(var(--page)); }
   .btn-danger { background: #e11d48; color: #fff; }
   .btn-danger:hover { background: #be123c; }
-  .btn-ghost-danger { color: #e11d48; }
-  .btn-ghost-danger:hover { background: #fff1f2; }
+  .btn-ghost-danger { color: rgb(var(--rose-600)); }
+  .btn-ghost-danger:hover { background: rgb(var(--rose-50)); }
   .modal {
-    padding: 0; border-radius: .875rem; background: #fff; color: #161a2b;
-    box-shadow: 0 0 0 1px rgba(22,26,43,.05), 0 16px 40px -16px rgba(22,26,43,.28);
+    padding: 0; border-radius: .875rem; background: rgb(var(--surface)); color: rgb(var(--ink));
+    box-shadow: var(--shadow-pop);
   }
-  .modal::backdrop { background: rgba(22,26,43,.4); }
+  .modal::backdrop { background: var(--backdrop); }
   @keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .enter { animation: enter .35s cubic-bezier(.16,1,.3,1) both; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -81,12 +131,12 @@
   }
 </style>
 </head>
-<body class="bg-white text-ink font-sans">
+<body class="bg-surface text-ink font-sans">
 
 <!-- -------------------------------------------------------------- BOOT -->
 <!-- shown while the saved session is checked, so the login form never flashes
      for someone who is already signed in -->
-<div id="boot-view" class="min-h-screen grid place-items-center p-5 bg-white">
+<div id="boot-view" class="min-h-screen grid place-items-center p-5 bg-surface">
   <div class="flex flex-col items-center gap-4" role="status" aria-live="polite">
     <img src="/logo.svg" alt="" width="52" height="52" class="animate-pulse">
     <p class="text-sm font-semibold text-ink-soft">Apro il registro…</p>
@@ -94,7 +144,7 @@
 </div>
 
 <!-- ------------------------------------------------------------- LOGIN -->
-<div id="login-view" hidden class="hidden min-h-screen grid place-items-center px-6 py-10 bg-white">
+<div id="login-view" hidden class="hidden min-h-screen grid place-items-center px-6 py-10 bg-surface">
   <form id="login-form" class="w-full max-w-[22rem] enter">
     <img src="/logo.svg" alt="" width="44" height="44">
     <h1 class="mt-6 text-[28px] leading-tight font-extrabold tracking-tight">Il tuo registro</h1>
@@ -143,6 +193,9 @@
           class="w-10 h-10 grid place-items-center rounded-lg text-ink-soft hover:bg-page hover:text-ink transition
                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600"
           data-icon="refresh"></button>
+        <button id="theme-btn" type="button" title="Tema scuro" aria-label="Tema scuro" aria-pressed="false"
+          class="w-10 h-10 grid place-items-center rounded-lg text-ink-soft hover:bg-page hover:text-ink transition
+                 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600"></button>
         <button id="logout-btn" data-action="logout" title="Esci" aria-label="Esci"
           class="lg:hidden w-10 h-10 grid place-items-center rounded-lg text-ink-soft hover:bg-rose-50
                  hover:text-rose-600 transition focus-visible:outline focus-visible:outline-2
@@ -162,7 +215,7 @@
           </button>
           <div id="header-menu-list" hidden role="listbox" aria-label="Periodo"
             class="absolute left-0 lg:left-auto lg:right-0 top-full mt-2 w-[17rem] max-w-[calc(100vw-2.5rem)] z-40 p-1.5
-                   bg-white text-ink rounded-xl shadow-pop origin-top-left lg:origin-top-right
+                   bg-surface text-ink rounded-xl shadow-pop origin-top-left lg:origin-top-right
                    transition duration-150 ease-out opacity-0 scale-95 -translate-y-1"></div>
         </div>
       </div>
@@ -180,7 +233,7 @@
     <p id="updated-at" class="text-xs text-ink-faint mt-12"></p>
   </main>
 
-  <aside class="hidden lg:flex fixed inset-y-0 left-0 w-60 z-40 flex-col bg-white border-r border-slate-200 px-3 pt-6 pb-5">
+  <aside class="hidden lg:flex fixed inset-y-0 left-0 w-60 z-40 flex-col bg-surface border-r border-slate-200 px-3 pt-6 pb-5">
     <div class="flex items-center gap-2.5 px-3">
       <img src="/logo.svg" alt="" width="30" height="30">
       <span class="font-extrabold tracking-tight">Registro</span>
@@ -200,7 +253,7 @@
 
   <!-- docked to the bottom edge and padded by the safe area, so nothing of the
        page shows through under the phone's gesture bar -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white border-t border-slate-200
+  <nav class="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-surface border-t border-slate-200
               pb-[env(safe-area-inset-bottom,0px)]">
     <div class="mx-auto w-full max-w-md grid grid-cols-4 px-2">
       <button data-tab="home" class="tab" data-icon="home" data-label="Home"></button>
@@ -270,6 +323,6 @@
   </form>
 </dialog>
 
-<script src="/app.js?v=27"></script>
+<script src="/app.js?v=28"></script>
 </body>
 </html>

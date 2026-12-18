@@ -44,6 +44,8 @@ const ICON_PATHS = {
   paperclip: '<path d="m20 11.5-7.8 7.8a5 5 0 0 1-7.1-7.1l8-8a3.3 3.3 0 0 1 4.7 4.7l-8 8a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4"/>',
   external: '<path d="M14 4.5h5.5V10"/><path d="M19.5 4.5 11 13"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
   alert: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17.2v.1"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
 };
 
 function icon(name, cls = 'w-5 h-5') {
@@ -174,7 +176,7 @@ const segment = (attr, id, label, current) => `
   <button ${attr}="${id}" aria-pressed="${current}"
     class="py-1.5 rounded-md text-[13px] font-semibold text-center transition
       focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600
-      ${current ? 'bg-white text-ink ring-1 ring-slate-200' : 'text-ink-soft hover:text-ink'}">${label}</button>`;
+      ${current ? 'bg-surface text-ink ring-1 ring-slate-200' : 'text-ink-soft hover:text-ink'}">${label}</button>`;
 
 /** Outlined line for something that needs attention, `tone` colors the icon. */
 const callout = (tone, html) => `
@@ -1202,7 +1204,7 @@ function renderTimetable() {
           <p class="text-[11px] font-semibold tabular-nums text-ink-faint lg:flex-1">${esc(s.start)}–${esc(s.end)}</p>
           <input data-rename-slot="${ref}" value="${esc(s.subject)}" list="subjects-list" maxlength="60"
             autocomplete="off" aria-label="Nome della materia"
-            class="mt-0.5 w-full min-w-0 rounded-md border border-slate-200 bg-white px-2 py-1 text-[15px] font-bold
+            class="mt-0.5 w-full min-w-0 rounded-md border border-slate-200 bg-surface px-2 py-1 text-[15px] font-bold
               outline-none transition-colors hover:border-slate-300 focus:border-violet-600
               lg:order-last lg:basis-full lg:mt-0 lg:text-[13px]">
         </div>
@@ -1294,7 +1296,7 @@ function renderTimetable() {
       <p class="hidden lg:block flex-1 text-sm text-ink-soft" aria-live="polite">${desktopHint}</p>
       <button type="button" id="timetable-edit" aria-pressed="${edit}"
         class="shrink-0 h-10 lg:h-9 px-3 flex items-center gap-2 rounded-lg border text-sm font-semibold transition
-          ${edit ? 'bg-violet-600 border-violet-600 text-white hover:bg-violet-700'
+          ${edit ? 'bg-violet-600 border-violet-600 text-white hover:opacity-90'
             : 'border-slate-200 hover:bg-page'}
           focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600">
         ${icon(edit ? 'check2' : 'pencil', 'w-4 h-4')}<span>${edit ? 'Fine' : 'Modifica'}</span>
@@ -1446,7 +1448,7 @@ function dragChip(name) {
   if (!chip) {
     chip = document.createElement('div');
     chip.id = 'drag-chip';
-    chip.className = 'fixed -top-24 left-0 px-3 py-2 rounded-lg border border-violet-600 bg-white '
+    chip.className = 'fixed -top-24 left-0 px-3 py-2 rounded-lg border border-violet-600 bg-surface '
       + 'text-[13px] font-bold text-violet-700 whitespace-nowrap';
     document.body.append(chip);
   }
@@ -1479,7 +1481,7 @@ const dropBar = {
       this.node.setAttribute('aria-hidden', 'true');
       this.node.className = 'absolute z-10 h-[3px] -mt-[1.5px] rounded-full bg-violet-600 pointer-events-none '
         + 'before:absolute before:-left-1 before:-top-[3px] before:w-[9px] before:h-[9px] before:rounded-full '
-        + 'before:border-2 before:border-violet-600 before:bg-white';
+        + 'before:border-2 before:border-violet-600 before:bg-surface';
     }
     const rows = [...column.querySelectorAll('[data-slot]')];
     const anchor = rows[0] || column.querySelector('ul, p');
@@ -1803,12 +1805,46 @@ function renderNoticeboard() {
   }
 }
 
+// -------------------------------------------------------------------- theme
+// The head script already applied it before the first paint. With no saved
+// choice the page follows the system, the button saves an explicit one.
+
+const THEME_KEY = 'theme';
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+
+function savedTheme() {
+  try { return localStorage.getItem(THEME_KEY); } catch { return null; }
+}
+
+function applyTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#0f1117' : '#ffffff';
+  const btn = el('theme-btn');
+  const label = dark ? 'Tema chiaro' : 'Tema scuro';
+  btn.innerHTML = icon(dark ? 'sun' : 'moon');
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+}
+
+function toggleTheme() {
+  const dark = !document.documentElement.classList.contains('dark');
+  // back to the system default when the choice matches it, so it keeps following it
+  try {
+    if (dark === darkQuery.matches) localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+  } catch { /* storage blocked, the choice lasts until reload */ }
+  applyTheme(dark);
+}
+
 // -------------------------------------------------------------------- init
 
 hydrateIcons();
 buildSideNav();
 el('login-form').addEventListener('submit', login);
 el('refresh-btn').addEventListener('click', refresh);
+applyTheme(document.documentElement.classList.contains('dark'));
+el('theme-btn').addEventListener('click', toggleTheme);
+darkQuery.addEventListener('change', (e) => { if (!savedTheme()) applyTheme(e.matches); });
 const logoutDialog = el('logout-dialog');
 for (const b of document.querySelectorAll('[data-action="logout"]')) {
   b.addEventListener('click', () => {
@@ -1881,7 +1917,7 @@ function showDiagnostics() {
     }).join(' > ') || '(niente)';
 
   const box = document.createElement('div');
-  box.className = 'fixed left-3 right-3 bottom-24 z-50 rounded-2xl bg-ink text-white text-[11px] p-3 leading-relaxed';
+  box.className = 'fixed left-3 right-3 bottom-24 z-50 rounded-2xl bg-[#161a2b] text-white text-[11px] p-3 leading-relaxed';
   box.style.fontFamily = 'ui-monospace, monospace';
   box.textContent = [
     `innerHeight ${innerHeight} · visual ${Math.round(visualViewport?.height || 0)} · dpr ${devicePixelRatio}`,
